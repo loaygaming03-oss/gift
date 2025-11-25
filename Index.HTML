@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Dual-Language Site</title>
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #1f1c2c, #928dab);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        color: #fff;
+    }
+    .container {
+        background: rgba(0,0,0,0.7);
+        padding: 40px;
+        border-radius: 15px;
+        width: 400px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+        text-align: center;
+    }
+    h2 {
+        margin-bottom: 20px;
+    }
+    input {
+        width: 100%;
+        padding: 10px;
+        margin: 10px 0;
+        border: none;
+        border-radius: 8px;
+    }
+    button {
+        width: 100%;
+        padding: 10px;
+        background: #4caf50;
+        border: none;
+        border-radius: 8px;
+        color: #fff;
+        font-size: 16px;
+        cursor: pointer;
+        margin-top: 10px;
+    }
+    button:hover {
+        background: #45a049;
+    }
+    .hidden { display: none; }
+    .message { margin-top: 15px; color: #ffdd57; font-weight: bold; }
+    .lang-select { margin-bottom: 15px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="lang-select">
+        <label>Language / اللغة: </label>
+        <select id="lang" onchange="setLanguage()">
+            <option value="ar">عربي</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+    <div id="step1">
+        <h2 id="step1-title">ادخل كلمة المرور</h2>
+        <input type="password" id="mainPass" placeholder="كلمة المرور">
+        <button onclick="checkMainPass()" id="step1-btn">دخول</button>
+        <div class="message" id="error1"></div>
+    </div>
+
+    <div id="step2" class="hidden">
+        <h2 id="step2-title">ادخل اسمك</h2>
+        <input type="text" id="userName" placeholder="الاسم المستخدم">
+        <button onclick="checkName()" id="step2-btn">التالي</button>
+        <div class="message" id="error2"></div>
+    </div>
+
+    <div id="step3" class="hidden">
+        <h2 id="step3-title">كلمة المرور الخاصة</h2>
+        <input type="password" id="namePass" placeholder="كلمة المرور الخاصة بالاسم">
+        <button onclick="checkNamePass()" id="step3-btn">تحقق</button>
+        <div class="message" id="error3"></div>
+    </div>
+
+    <div id="step4" class="hidden">
+        <h2 id="final-msg"></h2>
+    </div>
+</div>
+
+<script>
+// Configuration
+const generalPass = "KOInZoo";
+const users = {
+    "افتار": { pass: "Love_Loay", message: { ar: "اهلا افا ... سويت كل هاد من اجلك و ارجوكي لا تزعلي إذا عملت اي شيء غلط و ذا السبب الي خلاني اغيب الفتره الي فاتت بس ارجوكي لا تزعلي مني + احبك يا عمرييييي", en: "Hello Ava!" } },
+    "غزل": { pass: "non_romanic", message: { ar: "ارجوكي غزل لا تزعلي إذا يتجاهلك معظم الأوقات بس وربي عندي ظروووووووف كثير و تيجي في أوقات مشاكل لكن اعتذر عن هيك", en: "Ghazal message" } },
+    "مينا": { pass: "nah_nah", message: { ar: "اعتذر عن أي مشكله صارت بينا و مقصد اي شيء قلته و اسلوبي احيانا يكون طفولي مره لذا سامحيني", en: "Mina message" } },
+    "زومبي": { pass: "zombi5298", message: { ar: "لا تتجاهل افا دحين افا لا تكلمك معظم الأوقات يعني خليك جمبها شوي و تبا لك", en: "Zombie message" } },
+    "ليان": { pass: "Late", message: { ar: "انتي يا ايتها المراه لماذا تأتين في أوقات تضيق النفس يعني تعي و احنا فرحانين مشان ناخذك معنا & بدي اقول كلام تاني بس خليها بعدين", en: "Layan message" } },
+    "عبود": { pass: "Brudre", message: { ar: "انت ك اخ لي و بدك تحمي افتار من اي شيء و ارجوك لا تحاول تقرب منها", en: "Aboud message" } },
+    "يحيي": { pass: "ju_ya", message: { ar: "حال تكون شوي باللعبه لا تسيب حبيبتك هيك رح تضيع منك والله", en: "Yahya message" } },
+    "جودي": { pass: "blah_blah_", message: { ar: "معرف شو اقولك", en: "Judy message" } },
+    "ادم": { pass: "Lo_HA", message: { ar: "شكرا للك و بدي لما تشوف هال رساله تدخل عندي بالواتس و تقولي اوهايو قوزايماس عشان اقولك شيء", en: "Adam message" } },
+    "حفصه": { pass: "Bs_Av", message: { ar: "شكرا لك على كونك صديقه افتار و بدك تكوني معها علطول ولا يكون بينكوا شيء و شكرا كونك اخت لي علمتيني اشياء كثيره", en: "Hafsa message" } },
+    "اروى": { pass: "English_perfect", message: { ar: "اتمنى أن تكوني مجتده هكذا و اكثر من هذا و اعتذر عن تطفلي", en: "Arwa message" } },
+    "عمر": { pass: "123_Abc", message: { ar: "ارجوك اجتهد في دراستك خليني فخور بك يا بني و اتمنى التوفيق ل اخوتك", en: "Omar message" } },
+    "توني": { pass: "Grade_6", message: { ar: "اقسم لك لو ما جيت المره كويسه حلو بقتلك =-=", en: "Tony message" } },
+    "Eman": { pass: "thank", message: { ar: "شكرا يا مس على كل تعب دا و الرساله البسيطه دي مش مكفيه والله بس دا الي قدرت عليه", en: "Eman message" } },
+    "ياسمين": { pass: "empty", message: { ar: "عمو ايفل من برج ايفل", en: "Yasmin message" } },
+    "samar": { pass: "unkle_samy", message: { ar: "ابعتي اوهايو قوزايماس على واتس و هبعتلك حاجه", en: "Samar message" } },
+    "زدا": { pass: "زدا", message: { ar: "زدا", en: "Zda message" } },
+    "مريم": { pass: "so_bad", message: { ar: "اعدلي شعرك =-=", en: "Maryam message" } },
+    "ابو دراع": { pass: "good.Arm", message: { ar: "ههزمك يعني ههزمك", en: "AbuDeraa message" } }
+};
+
+let currentLang = 'ar';
+
+function setLanguage() {
+    const langSelect = document.getElementById('lang');
+    currentLang = langSelect.value;
+    document.getElementById('step1-title').innerText = currentLang === 'ar' ? 'ادخل كلمة المرور' : 'Enter Password';
+    document.getElementById('step1-btn').innerText = currentLang === 'ar' ? 'دخول' : 'Enter';
+    document.getElementById('step2-title').innerText = currentLang === 'ar' ? 'ادخل اسمك' : 'Enter Your Name';
+    document.getElementById('step2-btn').innerText = currentLang === 'ar' ? 'التالي' : 'Next';
+    document.getElementById('step3-title').innerText = currentLang === 'ar' ? 'كلمة المرور الخاصة' : 'Personal Password';
+    document.getElementById('step3-btn').innerText = currentLang === 'ar' ? 'تحقق' : 'Verify';
+}
+
+function checkMainPass() {
+    const pass = document.getElementById('mainPass').value;
+    if(pass === generalPass) {
+        document.getElementById('step1').classList.add('hidden');
+        document.getElementById('step2').classList.remove('hidden');
+    } else {
+        document.getElementById('error1').innerText = currentLang === 'ar' ? 'كلمة المرور غير صحيحة' : 'Incorrect Password';
+    }
+}
+
+function checkName() {
+    const name = document.getElementById('userName').value;
+    if(users[name]) {
+        document.getElementById('step2').classList.add('hidden');
+        document.getElementById('step3').classList.remove('hidden');
+    } else {
+        document.getElementById('error2').innerText = currentLang === 'ar' ? 'عذراً الاسم غير موجود بالقائمة' : 'Sorry, name not found in the list';
+    }
+}
+
+function checkNamePass() {
+    const name = document.getElementById('userName').value;
+    const pass = document.getElementById('namePass').value;
+    if(users[name].pass === pass) {
+        document.getElementById('step3').classList.add('hidden');
+        document.getElementById('final-msg').innerText = users[name].message[currentLang];
+        document.getElementById('step4').classList.remove('hidden');
+    } else {
+        document.getElementById('error3').innerText = currentLang === 'ar' ? 'كلمة المرور خاطئة' : 'Wrong Password';
+    }
+}
+
+// Initialize language
+setLanguage();
+</script>
+</body>
+</html>
